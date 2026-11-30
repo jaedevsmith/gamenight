@@ -1,0 +1,9 @@
+{
+  "name": "Game Night",
+  "short_name": "Game Night",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#2b1b3d",
+  "theme_color": "#2b1b3d",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

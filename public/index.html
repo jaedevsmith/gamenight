@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b1b3d">
+<title>Game Night</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="office-trivia.css">
+</head>
+<body>
+<nav id="nav" hidden><a href="#/" class="nav-home">All games</a><a href="#/chat" class="nav-chat">Chat<b id="unread" hidden></b></a></nav>
+<main id="app"></main>
+<nav id="tabs" class="tabbar" aria-label="Main" hidden>
+<a href="#/" data-tab="lobby"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="11" height="16" rx="2"/><path d="M14 7l5 1.5-3 12-4-1"/></svg>Play</a>
+<a href="#/record" data-tab="record"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/></svg>Record</a>
+<a href="#/chat" data-tab="chat"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1.1-4.4A8 8 0 1121 12z"/></svg>Chat<b id="unread-tab" class="tab-badge" hidden></b></a>
+<a href="#/settings" data-tab="settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Settings</a>
+</nav>
+<div id="toast" role="alert" hidden></div>
+<script src="themes.js"></script>
+<script src="game-art.js"></script>
+<script src="app.js"></script>
+<script src="chat.js"></script>
+<script src="games/five-crowns.js"></script>
+<script src="games/rummikub-rules.js"></script>
+<script src="games/rummikub.js"></script>
+<script src="games/scrabble-rules.js"></script>
+<script src="games/scrabble.js"></script>
+<script src="games/monopoly-deal-rules.js"></script>
+<script src="games/monopoly-deal.js"></script>
+<script src="games/phase10-rules.js"></script>
+<script src="games/phase-10.js"></script>
+<script src="games/mexican-train.js"></script>
+<script src="games/solitaire.js"></script>
+<script src="games/sudoku.js"></script>
+<script src="games/dice-rules.js"></script>
+<script src="games/five-dice.js"></script>
+<script src="games/cribbage.js"></script>
+<script src="games/handfoot-rules.js"></script>
+<script src="games/hand-and-foot.js"></script>
+<script src="games/canasta-rules.js"></script>
+<script src="games/canasta.js"></script>
+<script src="games/stratego-rules.js"></script>
+<script src="games/stratego.js"></script>
+<script src="games/spades-rules.js"></script>
+<script src="games/spades.js"></script>
+<script src="games/office-trivia.js"></script>
+<script>GameNight.start();</script>
+</body>
+</html>

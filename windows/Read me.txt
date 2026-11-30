@@ -1,0 +1,51 @@
+GAME NIGHT FOR WINDOWS
+======================
+
+One program, GameNight.exe. Card, tile and word games (Five Crowns, Phase 10,
+Mexican Train, Rummikub, Scrabble, Monopoly Deal, Cribbage, Hand and Foot, Canasta, Spades, Five Dice,
+Stratego, Office Trivia, Solitaire, Sudoku) for everyone in the house, on phones, tablets and
+computers. Take your turn whenever you like. Short on players? "Claude" fills empty seats.
+Runs on Windows 10 and 11, 64-bit.
+
+STARTING IT
+1. Put GameNight.exe in a folder you'll keep it in (for example Documents\Game Night).
+2. Double-click it.
+   - Windows may say "Windows protected your PC" because the program isn't signed.
+     Click "More info", then "Run anyway".
+   - The first time, it downloads Node.js (the engine the game runs on, about 30 MB)
+     from nodejs.org and checks it against nodejs.org's published checksum. That needs
+     the internet once; after that it works without it.
+   - When Windows Firewall asks about "Node.js JavaScript Runtime", tick PRIVATE networks
+     and click Allow. Without that, phones and other computers can't connect.
+3. The black window lists the address to use, for example  http://192.168.1.50:8614
+   Anyone on the same Wi-Fi opens that address in their browser. This computer's
+   browser opens the game by itself.
+4. The first screen asks "Who's holding this device?". Type your name under
+   "New here? Add yourself" and tap Join. Everyone does the same on their own device.
+5. Keep the black window open while you play (minimizing is fine). Close it to stop.
+
+TIP: on a phone, open the address in the browser and use "Add to Home Screen" so it
+works like an app.
+
+WHERE THINGS ARE KEPT
+A folder named "GameNight-files" appears next to the exe:
+   data\          saved games, chat, records, players  (back this up to keep them)
+   settings.ini   port, players who can't be deleted, GIF key, open-browser on/off
+   node\          the downloaded Node.js
+   app\           the game itself (replaced automatically by newer versions of the exe)
+To move it to another computer, copy the exe and that folder together.
+If the exe's folder can't be written to (e.g. Program Files), everything goes to
+%LOCALAPPDATA%\GameNight instead.
+
+UPDATING
+Replace GameNight.exe with the new one and start it. Saved games are kept.
+
+IF SOMETHING'S WRONG
+- "port 8614 is already in use": it's already running (check the taskbar), or another
+  program uses that port; change PORT in settings.ini.
+- Other devices can't connect: they must be on the same network; allow Node.js through
+  Windows Firewall on private networks (Windows Security > Firewall & network protection >
+  Allow an app through firewall), and make sure the Wi-Fi network is set to Private,
+  not Public.
+- Someone made a typo in their name: Settings > People > Delete, then add it again.
+- Command-line options:  GameNight.exe -port 9000 -no-browser -dir D:\GameNight

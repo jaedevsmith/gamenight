@@ -1,0 +1,8 @@
+# Build output
+windows/dist/
+windows/app/
+# Game data from local runs
+data/
+GameNight-files/
+node_modules/
+*.log
