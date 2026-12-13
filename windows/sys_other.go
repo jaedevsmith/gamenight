@@ -6,9 +6,13 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"syscall"
 )
 
-// Non-Windows builds exist for testing the launcher; the server is stopped by the signal handler.
+// On macOS (and Linux, for tests) the server is stopped by the signal handler: Ctrl+C, closing the
+// Terminal window (hang-up) or a plain kill.
+var stopSignals = []os.Signal{os.Interrupt, syscall.SIGTERM, syscall.SIGHUP}
+
 func killWithUs(p *os.Process) {}
 
 func openBrowser(url string) {

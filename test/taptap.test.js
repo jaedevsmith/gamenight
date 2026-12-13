@@ -80,13 +80,14 @@ const path = require('path');
     // Claude taps its own last one.
     const bg = (await call('POST', '/api/games', { type: 'rummikub', player: 'Player1', opponent: 'Claude', level: 'easy' })).body.id;
     await sleep(300);
-    rig(bg, (g) => { g.state.racks.Claude = g.state.racks.Claude.slice(0, 1); g.taps = {}; });
+    const cName = (await call('GET', `/api/games/${bg}?player=Player1`)).body.view.players.find((p) => p !== 'Player1');
+    rig(bg, (g) => { g.state.racks[cName] = g.state.racks[cName].slice(0, 1); g.taps = {}; });
     await restart();
     // Play Player1's turns (draw) until Claude is down to one or the game ends.
     let sawClaudeTap = false;
     for (let i = 0; i < 200 && !sawClaudeTap; i++) {
       r = await call('GET', `/api/games/${bg}?player=Player1`);
-      if (r.body.taps && r.body.taps.Claude) sawClaudeTap = true;
+      if (r.body.taps && r.body.taps[cName]) sawClaudeTap = true;
       if (r.body.view.status !== 'active') break;
       if (r.body.view.turn === 'Player1') await call('POST', `/api/games/${bg}/move`, { player: 'Player1', action: { type: 'draw' } });
       await sleep(60);

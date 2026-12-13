@@ -45,7 +45,7 @@ const path = require('path');
     g = (await call('GET', `/api/games/${id}?player=Player1`)).body;
     assert.strictEqual(g.view.length, 10);
     assert.strictEqual(g.view.difficulty, 'Superfan');
-    const claude = g.view.players.find((p) => p.startsWith('Claude'));
+    const claude = g.view.players.find((p) => !['Player1', 'Player2'].includes(p));
     assert.ok(g.view.cast[claude] && g.view.cast[claude] !== claude, 'Claude gets a cast name');
     assert.strictEqual(g.view.locked[claude], true, 'Claude answers right away');
     assert.ok(!JSON.stringify(g.view.question).includes('answer'));

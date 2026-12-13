@@ -1,4 +1,4 @@
-// Game Night for Windows: one exe that carries the whole app.
+// Game Night for Windows and macOS: one program that carries the whole app.
 //
 // On launch it:
 //  1. keeps its files in a "GameNight-files" folder next to the exe (or in
@@ -13,9 +13,11 @@
 package main
 
 import (
+	"archive/tar"
 	"archive/zip"
 	"bufio"
 	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
@@ -43,8 +45,8 @@ import (
 var appFS embed.FS
 
 const (
-	appName     = "Game Night"
-	folderName  = "GameNight-files"
+	appName      = "Game Night"
+	folderName   = "GameNight-files"
 	minNodeMajor = 22
 )
 
@@ -131,10 +133,12 @@ func run(portFlag int, noBrowser bool, dirFlag string) error {
 
 	// Stop the server on Ctrl+C.
 	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, os.Interrupt)
+	signal.Notify(sig, stopSignals...)
+	stopped := make(chan struct{})
 	go func() {
 		<-sig
 		fmt.Println("\n  Stopping...")
+		close(stopped)
 		cmd.Process.Kill()
 	}()
 
@@ -145,6 +149,12 @@ func run(portFlag int, noBrowser bool, dirFlag string) error {
 		}
 	}
 	err = cmd.Wait()
+	select {
+	case <-stopped:
+		fmt.Println("  Game Night has stopped.")
+		return nil // we stopped it on purpose
+	default:
+	}
 	if err != nil && !errors.Is(err, os.ErrProcessDone) {
 		var ee *exec.ExitError
 		if errors.As(err, &ee) && ee.ExitCode() != 0 && ee.ExitCode() != 1 {
@@ -314,10 +324,17 @@ type nodeRelease struct {
 	Files   []string        `json:"files"`
 }
 
-// The build that matches this computer: win-x64 or win-arm64 (FGN_NODE_PLATFORM overrides, for tests).
+// The build that matches this computer: win-x64, win-arm64, darwin-arm64 or darwin-x64
+// (FGN_NODE_PLATFORM overrides, for tests).
 func nodePlatform() string {
 	if p := os.Getenv("FGN_NODE_PLATFORM"); p != "" {
 		return p
+	}
+	if runtime.GOOS == "darwin" {
+		if runtime.GOARCH == "arm64" {
+			return "darwin-arm64"
+		}
+		return "darwin-x64"
 	}
 	if runtime.GOARCH == "arm64" {
 		return "win-arm64"
@@ -325,11 +342,21 @@ func nodePlatform() string {
 	return "win-x64"
 }
 
+// How nodejs.org lists and packs that build: Windows gets a zip with node.exe at the top,
+// macOS a .tar.gz with bin/node inside.
+func nodePackage(plat string) (fileTag, ext, inner string) {
+	if strings.HasPrefix(plat, "darwin-") {
+		return "osx-" + strings.TrimPrefix(plat, "darwin-") + "-tar", ".tar.gz", "bin/node"
+	}
+	return plat + "-zip", ".zip", nodeExe()
+}
+
 func downloadNode(dir string) error {
 	client := &http.Client{Timeout: 10 * time.Minute}
 	plat := nodePlatform()
+	fileTag, ext, inner := nodePackage(plat)
 
-	// Newest LTS release of at least Node 22 with a zip for this platform.
+	// Newest LTS release of at least Node 22 with a package for this platform.
 	var releases []nodeRelease
 	if err := getJSON(client, nodeDist+"/index.json", &releases); err != nil {
 		return err
@@ -341,7 +368,7 @@ func downloadNode(dir string) error {
 			continue
 		}
 		major, _ := strconv.Atoi(strings.SplitN(strings.TrimPrefix(r.Version, "v"), ".", 2)[0])
-		if major < minNodeMajor || !contains(r.Files, plat+"-zip") {
+		if major < minNodeMajor || !contains(r.Files, fileTag) {
 			continue
 		}
 		pick = r
@@ -351,7 +378,7 @@ func downloadNode(dir string) error {
 		return errors.New("no suitable Node.js release found")
 	}
 	name := fmt.Sprintf("node-%s-%s", pick.Version, plat)
-	zipName := name + ".zip"
+	zipName := name + ext
 
 	// The checksum nodejs.org publishes for that zip.
 	sums, err := getBytes(client, fmt.Sprintf("%s/%s/SHASUMS256.txt", nodeDist, pick.Version), 1<<20)
@@ -369,7 +396,7 @@ func downloadNode(dir string) error {
 		return fmt.Errorf("no checksum published for %s", zipName)
 	}
 
-	fmt.Printf("  Downloading Node.js %s (about 30 MB)...\n", pick.Version)
+	fmt.Printf("  Downloading Node.js %s (30 to 60 MB)...\n", pick.Version)
 	data, err := getBytes(client, fmt.Sprintf("%s/%s/%s", nodeDist, pick.Version, zipName), 200<<20)
 	if err != nil {
 		return err
@@ -380,20 +407,8 @@ func downloadNode(dir string) error {
 	}
 	fmt.Println("  Checksum OK.")
 
-	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-	if err != nil {
-		return err
-	}
-	wantPath := path.Join(name, nodeExe())
-	for _, f := range zr.File {
-		if f.Name != wantPath {
-			continue
-		}
-		rc, err := f.Open()
-		if err != nil {
-			return err
-		}
-		defer rc.Close()
+	wantPath := path.Join(name, inner)
+	install := func(rc io.Reader) error {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return err
 		}
@@ -409,6 +424,41 @@ func downloadNode(dir string) error {
 		out.Close()
 		os.WriteFile(filepath.Join(dir, "VERSION.txt"), []byte(pick.Version+" "+plat+"\n"), 0o644)
 		return os.Rename(tmp, filepath.Join(dir, nodeExe()))
+	}
+	if ext == ".tar.gz" {
+		gz, err := gzip.NewReader(bytes.NewReader(data))
+		if err != nil {
+			return err
+		}
+		tr := tar.NewReader(gz)
+		for {
+			h, err := tr.Next()
+			if err == io.EOF {
+				break
+			}
+			if err != nil {
+				return err
+			}
+			if h.Name == wantPath && h.Typeflag == tar.TypeReg {
+				return install(tr)
+			}
+		}
+		return fmt.Errorf("%s wasn't in the download", wantPath)
+	}
+	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		return err
+	}
+	for _, f := range zr.File {
+		if f.Name != wantPath {
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			return err
+		}
+		defer rc.Close()
+		return install(rc)
 	}
 	return fmt.Errorf("%s wasn't in the download", wantPath)
 }
@@ -500,7 +550,11 @@ func printAddresses(port int) {
 	}
 	fmt.Println()
 	fmt.Printf("  On this computer: http://localhost:%d\n", port)
-	fmt.Println("  If Windows asks about network access, allow it on private networks.")
+	if runtime.GOOS == "darwin" {
+		fmt.Println("  If your Mac asks whether \"node\" may accept incoming connections, click Allow.")
+	} else {
+		fmt.Println("  If Windows asks about network access, allow it on private networks.")
+	}
 	fmt.Println("  Keep this window open while you play. Close it to stop the game server.")
 	fmt.Println("  ----------------------------------------------------------")
 	fmt.Println()

@@ -1,0 +1,50 @@
+GAME NIGHT FOR MAC
+==================
+
+Card, tile and word games (Five Crowns, Phase 10, Mexican Train, Rummikub, Scrabble,
+Monopoly Deal, Cribbage, Hand and Foot, Canasta, Spades, Texas Hold'em, Five Dice, Stratego,
+Office Trivia, Solitaire, Sudoku) for everyone in the house, on phones, tablets and computers.
+Take your turn whenever you like. Short on players? "Claude" fills empty seats.
+This build is for Macs with Apple silicon (M1 or newer) on a current macOS.
+Node.js (the engine the game runs on) is included, so no download is needed.
+
+STARTING IT
+1. Keep this whole "Game Night" folder together, somewhere you'll keep it
+   (for example in Applications or Documents).
+2. Double-click "Start Game Night.command". A Terminal window opens and the game starts.
+   - If macOS says it can't check the app for malicious software (it isn't signed by an
+     Apple developer account): open System Settings > Privacy & Security, scroll down,
+     click "Open Anyway" next to the message about GameNight, then start it again.
+     Or, once, in Terminal:   xattr -dr com.apple.quarantine "<drag the Game Night folder here>"
+   - If macOS asks whether "node" may accept incoming network connections, click Allow.
+     Without that, phones and other computers can't connect (this Mac still can).
+3. The Terminal window lists the address to use, for example  http://192.168.1.50:8614
+   Anyone on the same Wi-Fi opens that address in their browser. This Mac's browser
+   opens the game by itself.
+4. The first screen asks "Who's holding this device?". Type your name under
+   "New here? Add yourself" and tap Join. Everyone does the same on their own device.
+5. Keep the Terminal window open while you play (minimizing is fine).
+   Close it, or press Ctrl+C in it, to stop.
+
+TIP: on a phone, open the address in the browser and use "Add to Home Screen" so it
+works like an app.
+
+WHERE THINGS ARE KEPT
+The "GameNight-files" folder next to the program:
+   data/          saved games, chat, records, players  (back this up to keep them)
+   settings.ini   port, players who can't be deleted, GIF key, open-browser on/off
+   node/          Node.js
+   app/           the game itself (replaced automatically by newer versions)
+If the folder can't be written to, everything goes to
+~/Library/Application Support/GameNight instead.
+
+UPDATING
+Replace GameNight (the program) with the new one and start it again. Saved games are kept.
+
+IF SOMETHING'S WRONG
+- "port 8614 is already in use": it's already running in another Terminal window, or
+  another program uses that port; change PORT in settings.ini.
+- Other devices can't connect: they must be on the same network; in System Settings >
+  Network > Firewall > Options, make sure "node" is set to allow incoming connections.
+- Someone made a typo in their name: Settings > People > Delete, then add it again.
+- Command-line options:  ./GameNight -port 9000 -no-browser -dir ~/GameNight

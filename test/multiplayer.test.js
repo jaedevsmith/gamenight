@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const GAMES = require('../games');
 const Bots = require('../bots');
 
-const SEATS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+const SEATS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];
 
 function playOut(type, n, level = 'hard', maxTurns = 20000) {
   const engine = GAMES[type];
@@ -45,10 +45,10 @@ test('every game finishes at every table size, Claude against Claude', () => {
 });
 
 test('player ranges match the official ones', () => {
-  const want = { 'five-crowns': [2, 7], 'phase-10': [2, 6], 'mexican-train': [2, 8], rummikub: [2, 4], scrabble: [2, 4], 'monopoly-deal': [2, 5], cribbage: [2, 4], 'hand-and-foot': [2, 6], canasta: [2, 6], 'five-dice': [2, 8], stratego: [2, 2], spades: [2, 4], solitaire: [1, 1], sudoku: [1, 1] };
+  const want = { 'five-crowns': [2, 7], 'phase-10': [2, 6], 'mexican-train': [2, 8], rummikub: [2, 4], scrabble: [2, 4], 'monopoly-deal': [2, 5], cribbage: [2, 4], 'hand-and-foot': [2, 6], canasta: [2, 6], 'five-dice': [2, 8], stratego: [2, 2], spades: [2, 4], poker: [2, 10], solitaire: [1, 1], sudoku: [1, 1] };
   for (const [type, [lo, hi]] of Object.entries(want)) {
     assert.deepEqual([GAMES[type].minPlayers, GAMES[type].maxPlayers], [lo, hi], type);
-    if (hi < 8 && !GAMES[type].solo) assert.throws(() => GAMES[type].create(SEATS.slice(0, hi + 1), {}), undefined, `${type} refuses ${hi + 1}`);
+    if (hi < 10 && !GAMES[type].solo) assert.throws(() => GAMES[type].create(SEATS.slice(0, hi + 1), {}), undefined, `${type} refuses ${hi + 1}`);
   }
 });
 

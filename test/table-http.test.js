@@ -46,7 +46,8 @@ const path = require('path');
     assert.strictEqual(r.status, 200, JSON.stringify(r.body));
     const sp = r.body.id;
     let g = (await call('GET', `/api/games/${sp}?player=Player1`)).body;
-    assert.deepStrictEqual(g.view.teams, [['Player1', 'Player2'], ['Claude', 'Claude 2']]);
+    assert.deepStrictEqual(g.view.teams[0], ['Player1', 'Player2']);
+    assert.ok(g.view.teams[1].length === 2 && g.view.teams[1].every((p) => cfg.bots.includes(p)) && g.view.teams[1][0] !== g.view.teams[1][1], 'two differently named Claudes');
     assert.strictEqual(g.view.partner, 'Player2');
     await sleep(200);
     assert.strictEqual(pushes.length, 0, 'no phone alerts are ever sent');
@@ -94,7 +95,9 @@ const path = require('path');
     // Partner 'Claude' means the first Claude seat.
     r = await call('POST', '/api/games', { type: 'hand-and-foot', player: 'Player1', opponents: ['Player2'], claudes: 2, partner: 'Claude' });
     g = (await call('GET', `/api/games/${r.body.id}?player=Player1`)).body;
-    assert.deepStrictEqual(g.view.teams.find((t) => t.includes('Player1')), ['Player1', 'Claude']);
+    const mine = g.view.teams.find((t) => t.includes('Player1'));
+    assert.strictEqual(mine[0], 'Player1');
+    assert.ok(cfg.bots.includes(mine[1]), 'partnered with a Claude');
 
     // Mexican Train for eight: seven Claudes in a row take their turns, then it's back to Player1.
     r = await call('POST', '/api/games', { type: 'mexican-train', player: 'Player1', claudes: 7, level: 'easy' });

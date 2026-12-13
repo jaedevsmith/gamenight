@@ -25,8 +25,26 @@ const BOT = process.env.BOT_NAME || 'Claude';
 const BOT_DELAY = Number(process.env.BOT_DELAY ?? 1000); // ms before the bot answers, so your own move lands first
 // A bigger table can have several computer players: Claude, Claude 2, Claude 3...
 const MAX_SEATS = 8;
-const BOT_SEATS = Array.from({ length: MAX_SEATS - 1 }, (_, i) => (i ? `${BOT} ${i + 1}` : BOT));
-const isBot = (name) => BOT_SEATS.includes(name);
+// Claude's seats used to be named Claude, Claude 2... (games started before the roster keep them).
+const LEGACY_SEATS = Array.from({ length: MAX_SEATS - 1 }, (_, i) => (i ? `${BOT} ${i + 1}` : BOT));
+// Now each Claude at a table gets a name drawn at random from this roster of old-West names.
+// A person who was already a player under one of these names keeps it; that name is just never drawn.
+const ROSTER = [
+  'Wyatt', 'Doc', 'Jesse', 'Hank', 'Clay', 'Cody', 'Dusty', 'Colt', 'Boone', 'Virgil', 'Wade', 'Gus',
+  'Earl', 'Buck', 'Ike', 'Walt', 'Jed', 'Silas', 'Amos', 'Josiah', 'Rhett', 'Bart', 'Cash', 'Tucker',
+  'Annie', 'Belle', 'Dolly', 'Clementine', 'Ruby', 'Pearl', 'Hattie', 'Josie', 'Mae', 'Lottie', 'Sadie',
+  'Cora', 'Etta', 'Opal', 'Daisy', 'Nell', 'Kitty', 'Lula', 'Birdie', 'Winnie', 'Della', 'Maggie',
+];
+const isPerson = (name) => users.some((u) => u.name === name); // users is loaded below, before any call
+const isBot = (name) => LEGACY_SEATS.includes(name) || (ROSTER.includes(name) && !isPerson(name));
+const rosterFree = () => ROSTER.filter((n) => !isPerson(n));
+// k Claude names for a new table, none matching anyone already seated (or close to it).
+function pickBotNames(k, taken) {
+  const close = new Set(taken.map((t) => String(t).toLowerCase()));
+  const pool = rosterFree().filter((n) => !close.has(n.toLowerCase()));
+  for (let i = pool.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  return pool.slice(0, k);
+}
 const botsIn = (players) => players.filter(isBot);
 const humansIn = (players) => players.filter((p) => !isBot(p));
 const IMAGE_TYPES = { 'image/gif': '.gif', 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp' };
@@ -394,7 +412,7 @@ async function api(req, url) {
       core: PLAYERS,
       games: Object.entries(GAMES).map(([type, g]) => ({ type, name: g.name, comingSoon: !!g.comingSoon, solo: !!g.solo, bot: !!Bots.BOTS[type], options: g.options || [], tapTap: !!g.handCount, min: g.minPlayers || (g.solo ? 1 : 2), max: g.maxPlayers || (g.solo ? 1 : 2), teamSizes: g.teamSizes || [], sizes: g.sizes || null })),
       bot: BOT,
-      bots: BOT_SEATS,
+      bots: [...LEGACY_SEATS, ...rosterFree()],
       gifSearch: !!GIPHY_API_KEY,
     };
   }
@@ -415,7 +433,7 @@ async function api(req, url) {
       const name = typeof body.name === 'string' ? body.name.trim().replace(/\s+/g, ' ') : '';
       if (!NAME_OK.test(name)) throw new HttpError(400, 'Names can be up to 20 letters, numbers and spaces, starting with a letter or number.');
       if (users.some((u) => u.name.toLowerCase() === name.toLowerCase())) throw new HttpError(400, `${name} is already a player.`);
-      if (BOT_SEATS.some((b) => b.toLowerCase() === name.toLowerCase())) throw new HttpError(400, `${name} is a computer player's name. Pick another.`);
+      if ([...LEGACY_SEATS, ...ROSTER].some((b) => b.toLowerCase() === name.toLowerCase())) throw new HttpError(400, `${name} is one of ${BOT}'s table names. Pick another.`);
       if (users.some((u) => nameKey(u.name) === nameKey(name))) throw new HttpError(400, `That name is too close to an existing player's. Try another.`);
       users.push({ name, core: false, added: Date.now(), addedBy: body.self ? name : body.player });
       saveUsers();
@@ -597,12 +615,12 @@ async function api(req, url) {
         }
         for (const o of people) if (!others.includes(o)) throw new HttpError(400, isBot(o) ? 'Add Claude with the Claude count, not by name.' : `${o} isn't a player.`);
         if (new Set(people).size !== people.length) throw new HttpError(400, 'Someone is picked twice.');
-        if (claudes < 0 || claudes > BOT_SEATS.length) throw new HttpError(400, 'That many Claudes won\'t fit at the table.');
+        if (claudes < 0 || claudes > LEGACY_SEATS.length) throw new HttpError(400, 'That many Claudes won\'t fit at the table.');
         if (claudes) {
           if (!Bots.BOTS[body.type]) throw new HttpError(400, `${BOT} doesn't play ${engine.name} yet.`);
           if (body.level !== undefined && !Bots.LEVELS.includes(body.level)) throw new HttpError(400, 'Pick easy, medium or hard.');
         }
-        seats = [player, ...people, ...BOT_SEATS.slice(0, claudes)];
+        seats = [player, ...people, ...pickBotNames(claudes, [player, ...people])];
         const min = engine.minPlayers || 2;
         const max = engine.maxPlayers || 2;
         if (seats.length < min || seats.length > max) throw new HttpError(400, seats.length < 2 ? 'Pick who to play against.' : `${engine.name} is for ${min === max ? min : `${min} to ${max}`} players. You picked ${seats.length}.`);

@@ -46,7 +46,10 @@ const path = require('path');
       }
     }
     assert.strictEqual(view.status, 'finished', 'game finished');
-    assert(Object.values(view.cards.Claude).every((v) => v != null), 'the bot filled its card');
+    const cName = view.players.find((p) => p !== 'Player1');
+    assert.notStrictEqual(cName, 'Claude', 'Claude sits under a roster name');
+    assert(cfg.bots.includes(cName), 'and that name counts as Claude');
+    assert(Object.values(view.cards[cName]).every((v) => v != null), 'the bot filled its card');
     const list = (await call('GET', '/api/games?player=Player1')).body;
     assert(list[0].bot, 'listing marks bot games');
     assert.strictEqual(list[0].botLevel, 'easy');
@@ -61,8 +64,10 @@ const path = require('path');
     const st = (await call('POST', '/api/games', { type: 'stratego', player: 'Player2', opponent: 'Claude' })).body.id;
     const sp = (await call('POST', '/api/games', { type: 'spades', player: 'Player2', opponent: 'Claude' })).body.id;
     await sleep(400);
-    assert.strictEqual((await call('GET', `/api/games/${st}?player=Player2`)).body.view.ready.Claude, true);
-    assert.strictEqual((await call('GET', `/api/games/${sp}?player=Player2`)).body.view.handCounts.Claude, 13);
+    const stv = (await call('GET', `/api/games/${st}?player=Player2`)).body.view;
+    assert.strictEqual(stv.ready[stv.players.find((p) => p !== 'Player2')], true);
+    const spv = (await call('GET', `/api/games/${sp}?player=Player2`)).body.view;
+    assert.strictEqual(spv.handCounts[spv.players.find((p) => p !== 'Player2')], 13);
     assert.strictEqual(pushes.length, 0, 'no phone alerts are ever sent');
     console.log('bot http ok');
   } finally {

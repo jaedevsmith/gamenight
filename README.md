@@ -3,10 +3,12 @@
 Turn-based card, tile, word and puzzle games for a household, played in the browser on phones, tablets and
 computers. One computer runs it; everyone on the same network opens its address and takes their turn whenever
 they like. Short on players? "Claude", a built-in computer opponent with Easy, Medium and Hard levels, fills
-empty seats.
+empty seats. Each Claude at a table gets a random old-West name (Wyatt, Doc, Annie, Clementine...) and a 🤖
+next to it; the record counts them all as Claude.
 
-This repository holds the **Windows version**: a small launcher (`GameNight.exe`) that carries the whole game
-inside it, plus the game itself (a dependency-free Node.js server and a plain HTML/JS front end).
+This repository holds the **Windows and macOS versions**: a small launcher (`GameNight.exe` on Windows,
+`GameNight` on a Mac) that carries the whole game inside it, plus the game itself (a dependency-free Node.js
+server and a plain HTML/JS front end).
 
 ## Games
 
@@ -22,6 +24,7 @@ inside it, plus the game itself (a dependency-free Node.js server and a plain HT
 | Hand and Foot | 2-6 | Partnerships at 4 and 6 |
 | Canasta | 2, 3, 4, 6 | Partnerships at 4 and 6 |
 | Spades | 2-4 | 3 = cutthroat, 4 = partners |
+| Texas Hold'em | 2-10 | No-limit tournament: rising blinds, side pots, play until one player has every chip |
 | Five Dice | 2-8 | |
 | Stratego | 2 | Classic US numbering (Marshal = 1) |
 | Office Trivia | 2-8 | Multiple choice, four difficulties |
@@ -62,6 +65,40 @@ To update, replace the exe and start it again; saved games are kept. Command-lin
 
 `windows/Read me.txt` is a plain-English version of the above for the people you hand the exe to.
 
+## Running it on a Mac
+
+For Macs with Apple silicon (M1 or newer) on a current macOS (13.5 or later).
+
+1. Build the Mac folder (see below), or use one someone built for you. Keep the whole `Game Night` folder
+   together.
+2. Double-click `Start Game Night.command`. A Terminal window opens and the game starts; this Mac's browser
+   opens it.
+   - The launcher isn't signed with an Apple developer account. If macOS refuses to open it, go to
+     System Settings > Privacy & Security and click "Open Anyway", or run once:
+     `xattr -dr com.apple.quarantine "<path to the Game Night folder>"`.
+   - If macOS asks whether "node" may accept incoming connections, click Allow so other devices can connect.
+3. Same as Windows from here: the Terminal window lists the addresses to share, everyone adds themselves on
+   the first screen, and closing the window (or Ctrl+C) stops the game.
+
+Data lives in `GameNight-files` next to the launcher (or `~/Library/Application Support/GameNight`).
+`windows/Read me (Mac).txt` is the plain-English version that ships in the Mac folder.
+
+## Building the Mac version
+
+Needs Go 1.24 or newer. From the repository root:
+
+```sh
+# Optional: bundle Node.js so the Mac never downloads it. Get the darwin-arm64 .tar.gz for the newest LTS
+# from nodejs.org/dist and check it against that release's SHASUMS256.txt first.
+sh windows/build-mac.sh node-vXX.YY.Z-darwin-arm64.tar.gz
+```
+
+This makes `windows/dist/mac/Game Night/` with `GameNight` (the launcher, darwin/arm64; the Go linker signs
+it ad hoc, which Apple silicon requires), `Start Game Night.command`, `Read me.txt` and, if you passed one,
+`GameNight-files/node/node`. Without a bundled Node.js, the launcher downloads the newest LTS (22 or later)
+for macOS on its first run and checks it against nodejs.org's SHA-256 checksums. For an Intel Mac, run it
+with `GOARCH=amd64` and a `darwin-x64` Node.js.
+
 ## Building the exe
 
 Needs Go 1.24 or newer (standard library only) and a POSIX shell. From the repository root:
@@ -74,7 +111,7 @@ The script copies `server.js`, `games/`, `bots/` and `public/` into `windows/app
 `go:embed`, and cross-compiles `windows/dist/GameNight.exe` (amd64, about 7.5 MB). It builds fine from
 Linux or macOS.
 
-The launcher (`windows/main.go`) also builds for other systems (`sys_other.go`); a few environment
+The same launcher source builds the Mac version (see above) and Linux (`sys_other.go`); a few environment
 variables make it testable without Windows: `FGN_NODE_DIST` (where to download Node from),
 `FGN_NODE_PLATFORM` (e.g. `linux-x64`), `FGN_NO_BROWSER`, `FGN_NO_PAUSE`.
 

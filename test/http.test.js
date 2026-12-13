@@ -263,7 +263,7 @@ const fc = require('../games/five-crowns');
   const viewOf = async (id, p) => (await call('GET', `/api/games/${id}?player=${p}`)).body.view;
   const act = (id, player, action) => call('POST', `/api/games/${id}/move`, { player, action });
   try {
-    A.deepStrictEqual((await call('GET', '/api/config')).body.games.map((g) => g.name), ['Five Crowns', 'Phase 10', 'Mexican Train', 'Rummikub', 'Scrabble', 'Monopoly Deal', 'Cribbage', 'Hand and Foot', 'Canasta', 'Five Dice', 'Stratego', 'Spades', 'Solitaire', 'Sudoku', 'Office Trivia']);
+    A.deepStrictEqual((await call('GET', '/api/config')).body.games.map((g) => g.name), ['Five Crowns', 'Phase 10', 'Mexican Train', 'Rummikub', 'Scrabble', 'Monopoly Deal', 'Cribbage', 'Hand and Foot', 'Canasta', 'Five Dice', 'Stratego', 'Spades', "Texas Hold'em", 'Solitaire', 'Sudoku', 'Office Trivia']);
     // Five Dice: a whole game, always scoring the first open box.
     let id = await start('five-dice');
     for (let n = 0; n < 26; n++) {
@@ -423,7 +423,8 @@ const fc = require('../games/five-crowns');
     A.strictEqual(r.status, 200); A.strictEqual(r.body.name, 'New Player');
     A.deepStrictEqual(r.body.players, ['Player1', 'Player2', 'New Player']);
     A.match((await call('POST', '/api/users', { self: true, name: 'player2' })).body.error, /already a player/);
-    A.match((await call('POST', '/api/users', { self: true, name: 'Claude 3' })).body.error, /computer player/);
+    A.match((await call('POST', '/api/users', { self: true, name: 'Claude 3' })).body.error, /table names/);
+    A.match((await call('POST', '/api/users', { self: true, name: 'wyatt' })).body.error, /table names/);
     A.match((await call('POST', '/api/users', { self: true, name: 'New-Player' })).body.error, /too close/);
     A.strictEqual((await call('POST', '/api/users', { self: true, name: '!!' })).status, 400);
     A.strictEqual((await call('POST', '/api/users', { name: 'Nope' })).status, 400, 'without self, a player is still needed');

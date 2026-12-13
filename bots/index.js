@@ -16,6 +16,7 @@ const BOTS = {
   'five-dice': require('./five-dice'),
   stratego: require('./stratego'),
   spades: require('./spades'),
+  poker: require('./poker'),
   'office-trivia': require('./office-trivia'),
 };
 

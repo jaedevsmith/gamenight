@@ -9,14 +9,17 @@ import (
 	"unsafe"
 )
 
+// Ctrl+C; closing the window is handled by the job object.
+var stopSignals = []os.Signal{os.Interrupt}
+
 var (
-	kernel32                 = syscall.NewLazyDLL("kernel32.dll")
-	procCreateJobObjectW     = kernel32.NewProc("CreateJobObjectW")
-	procSetInformationJob    = kernel32.NewProc("SetInformationJobObject")
-	procAssignProcessToJob   = kernel32.NewProc("AssignProcessToJobObject")
-	procOpenProcess          = kernel32.NewProc("OpenProcess")
-	procSetConsoleTitleW     = kernel32.NewProc("SetConsoleTitleW")
-	jobHandle                uintptr // kept open for the life of the launcher
+	kernel32               = syscall.NewLazyDLL("kernel32.dll")
+	procCreateJobObjectW   = kernel32.NewProc("CreateJobObjectW")
+	procSetInformationJob  = kernel32.NewProc("SetInformationJobObject")
+	procAssignProcessToJob = kernel32.NewProc("AssignProcessToJobObject")
+	procOpenProcess        = kernel32.NewProc("OpenProcess")
+	procSetConsoleTitleW   = kernel32.NewProc("SetConsoleTitleW")
+	jobHandle              uintptr // kept open for the life of the launcher
 )
 
 type ioCounters struct{ a, b, c, d, e, f uint64 }

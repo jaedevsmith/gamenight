@@ -15,6 +15,7 @@ module.exports = {
   'five-dice': require('./five-dice'),
   stratego: require('./stratego'),
   spades: require('./spades'),
+  poker: require('./poker'),
   solitaire: require('./solitaire'),
   sudoku: require('./sudoku'),
   'office-trivia': require('./office-trivia'),
