@@ -5,7 +5,7 @@ Card, tile and word games (Five Crowns, Phase 10, Mexican Train, Rummikub, Scrab
 Monopoly Deal, Cribbage, Hand and Foot, Canasta, Spades, Texas Hold'em, Five Dice, Stratego,
 Office Trivia, Solitaire, Sudoku) for everyone in the house, on phones, tablets and computers.
 Take your turn whenever you like. Short on players? "Claude" fills empty seats.
-This build is for Macs with Apple silicon (M1 or newer) on a current macOS.
+This build is for __CHIP__ running macOS 11 (Big Sur) or newer.
 Node.js (the engine the game runs on) is included, so no download is needed.
 
 STARTING IT

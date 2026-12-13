@@ -28,5 +28,6 @@ cat > "$OUT/Start Game Night.command" <<'CMD'
 cd "$(dirname "$0")" && exec ./GameNight "$@"
 CMD
 chmod 755 "$OUT/Start Game Night.command" "$OUT/GameNight"
-cp "Read me (Mac).txt" "$OUT/Read me.txt"
+if [ "$ARCH" = "arm64" ]; then CHIP="Macs with Apple silicon (M1 or newer)"; else CHIP="Intel Macs"; fi
+sed "s/__CHIP__/$CHIP/" "Read me (Mac).txt" > "$OUT/Read me.txt"
 ls -lR "dist/mac"
