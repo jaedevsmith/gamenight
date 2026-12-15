@@ -25,7 +25,7 @@ const path = require('path');
     const cfg = (await call('GET', '/api/config')).body;
     const mt = cfg.games.find((g) => g.type === 'mexican-train');
     assert.strictEqual(mt.options[0].default, true, 'first-turn train defaults on');
-    assert.deepStrictEqual(cfg.games.filter((g) => g.tapTap).map((g) => g.type).sort(), ['mexican-train', 'phase-10', 'rummikub']);
+    assert.deepStrictEqual(cfg.games.filter((g) => g.tapTap).map((g) => g.type).sort(), ['cheat', 'color-clash', 'crazy-eights', 'dirty-sevens', 'dominoes', 'fives-and-threes', 'kings-in-the-corners', 'mexican-train', 'phase-10', 'rummikub', 'sevens', 'switch']);
 
     // Default on when the rule isn't mentioned; off when it's explicitly false.
     const on = (await call('POST', '/api/games', { type: 'mexican-train', player: 'Player1', opponent: 'Player2', rules: {} })).body.id;

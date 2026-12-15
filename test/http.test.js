@@ -26,7 +26,7 @@ const fc = require('../games/five-crowns');
     const cfg = (await call('GET', '/api/config')).body;
     assert.deepStrictEqual(cfg.players, ['Player1', 'Player2']);
     assert.strictEqual(cfg.alerts, undefined, 'no turn alerts any more');
-    assert.strictEqual((await call('POST', '/api/games', { type: 'checkers', player: 'Player1' })).status, 400);
+    assert.strictEqual((await call('POST', '/api/games', { type: 'no-such-game', player: 'Player1' })).status, 400);
     assert.strictEqual((await call('POST', '/api/games', { type: 'five-crowns', player: 'Mallory' })).status, 400);
     const { id } = (await call('POST', '/api/games', { type: 'five-crowns', player: 'Player1' })).body;
     assert.strictEqual((await call('GET', `/api/games/${id}?player=Mallory`)).status, 400);
@@ -190,7 +190,7 @@ const fc = require('../games/five-crowns');
   const call = async (method, url, body) => { const r = await fetch(base + url, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
   try {
     const cfg = (await call('GET', '/api/config')).body;
-    A.strictEqual(cfg.games.find((g) => g.type === 'solitaire').solo, true);
+    A.strictEqual(cfg.games.find((g) => g.type === 'solitaire').min, 1, 'Solitaire: alone, or a race with others');
     A.strictEqual(cfg.games.find((g) => g.type === 'phase-10').solo, false);
     A(!cfg.games.some((g) => g.type === 'rummy'), 'Rummy was removed');
     const { id } = (await call('POST', '/api/games', { type: 'solitaire', player: 'Player2' })).body;
@@ -263,7 +263,7 @@ const fc = require('../games/five-crowns');
   const viewOf = async (id, p) => (await call('GET', `/api/games/${id}?player=${p}`)).body.view;
   const act = (id, player, action) => call('POST', `/api/games/${id}/move`, { player, action });
   try {
-    A.deepStrictEqual((await call('GET', '/api/config')).body.games.map((g) => g.name), ['Five Crowns', 'Phase 10', 'Mexican Train', 'Rummikub', 'Scrabble', 'Monopoly Deal', 'Cribbage', 'Hand and Foot', 'Canasta', 'Five Dice', 'Stratego', 'Spades', "Texas Hold'em", 'Solitaire', 'Sudoku', 'Office Trivia']);
+    A.deepStrictEqual((await call('GET', '/api/config')).body.games.map((g) => g.name), ['2048', 'Five Crowns', 'Phase 10', 'Mexican Train', 'Rummikub', 'Dominoes', 'Qwirkle', 'Azul', 'Kingdomino', 'Scrabble', 'Spelling Bee', 'Monopoly Deal', 'UNO', 'Crazy Eights', 'Go Fish', 'War', 'Old Maid', 'Blackjack', 'Gin Rummy', 'Thirty-One', 'Six-Card Golf', 'Cheat', 'President', 'Sevens', 'Concentration', 'Kings in the Corners', 'Durak', 'Spite and Malice', 'Whist', 'German Whist', 'Briscola', 'Sueca', 'Pitch', 'Scopa', 'Escoba', 'Casino', "Omaha Hold'em", 'Rummy 500', 'Big Two', 'Thirteen', 'Switch', 'Manni', 'Tarneeb', 'Getaway', 'Idiot', 'Flip 7', 'Sushi Go!', 'Love Letter', 'Coup', 'Exploding Kittens', 'Dou Dizhu', 'Hanafuda', 'Lowball', 'Bridge', 'Pinochle', 'Skat', 'Tichu', 'Royal Game of Ur', 'Senet', 'Hus', 'Go', 'Chinese Checkers', 'Xiangqi', 'Blokus', 'Hive', 'Pig', 'Shut the Box', 'Ship Captain and Crew', 'Left Center Right', 'Bunco', 'Coin Flip', 'Rock Paper Scissors', 'Roulette', 'Ludo', 'Trouble', 'Snakes and Ladders', 'Candy Land', 'Mastermind', 'Guess Who?', 'Bingo', 'Boggle', 'Fives and Threes', 'King of Tokyo', 'Tock', 'FreeCell', 'Eight Off', 'Seahaven Towers', "Baker's Dozen", 'Beleaguered Castle', 'Forty Thieves', 'Yukon', 'Russian Solitaire', 'Scorpion', 'Spider', 'Canfield', 'Crescent', 'La Belle Lucie', 'TriPeaks', 'Pyramid', 'Golf Solitaire', 'Clock', 'Addiction', 'Black Hole', 'Elevens', 'Aces Up', 'Monte Carlo', 'Poker Squares', 'Minesweeper', 'Lights Out', '15 Puzzle', 'Peg Solitaire', 'Simon', 'Nonograms', 'Queens', 'KenKen', 'Wordle', 'Hangman', 'Bulls and Cows', 'Word Search', 'Connections', 'Scoundrel', 'Dungeon Bounty', 'Mahjong Solitaire', 'Pai Gow Poker', 'Beggar-my-Neighbour', 'Higher or Lower', 'Red Dog', 'Three Card Poker', 'Dirty Sevens', 'Cribbage', 'Hand and Foot', 'Canasta', 'Five Dice', 'Farkle', "Liar's Dice", 'Stratego', 'Connect 4', 'Checkers', 'Chess', 'Othello', 'Tic-Tac-Toe', 'Ultimate Tic-Tac-Toe', 'Gomoku', 'Dots and Boxes', 'Mancala', 'Oware', "Nine Men's Morris", 'Hex', 'Pentago', 'Quoridor', 'Nim', 'Fox and Geese', 'Backgammon', 'Battleship', 'Sequence', 'Sorry!', 'Splendor', 'Spades', 'Hearts', 'Euchre', 'Oh Hell!', "Texas Hold'em", 'Hanabi', 'Codenames Duet', 'Double Solitaire', 'Clue', 'The Game of Life', 'Monopoly', 'Risk', 'Sichuan Mahjong', 'Ticket to Ride', 'Catan', 'Riichi Mahjong', 'Clank!', 'Solitaire', 'Sudoku', 'Office Trivia']);
     // Five Dice: a whole game, always scoring the first open box.
     let id = await start('five-dice');
     for (let n = 0; n < 26; n++) {

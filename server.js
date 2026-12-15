@@ -152,7 +152,7 @@ function saveRecords() {
   fs.renameSync(tmp, RECORDS_DB);
 }
 function recordIfFinished(g) {
-  if (g.state.status !== 'finished' || g.unrecorded || GAMES[g.type].solo || records.some((r) => r.id === g.id)) return false; // solo games stay off the head-to-head board
+  if (g.state.status !== 'finished' || g.unrecorded || GAMES[g.type].solo || g.state.players.length < 2 || records.some((r) => r.id === g.id)) return false; // solo games stay off the head-to-head board
   const engine = GAMES[g.type];
   const { scores, lowWins } = engine.finalScores(g.state);
   // Partnership games keep the teams, so a team win counts as a win for both partners rather than a tie.
@@ -167,7 +167,7 @@ let soloResults = [];
 try { soloResults = JSON.parse(fs.readFileSync(SOLO_DB, 'utf8')); } catch { soloResults = []; }
 function soloIfFinished(g) {
   const engine = GAMES[g.type];
-  if (g.state.status !== 'finished' || !engine.solo || !engine.soloResult || soloResults.some((r) => r.id === g.id)) return;
+  if (g.state.status !== 'finished' || !(engine.solo || (engine.raceType && g.state.players.length === 1)) || !engine.soloResult || !engine.soloResult(g.state) || soloResults.some((r) => r.id === g.id)) return;
   soloResults.push({ id: g.id, type: g.type, player: g.state.players[0], finishedAt: g.updatedAt || Date.now(), ...engine.soloResult(g.state) });
   const tmp = SOLO_DB + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(soloResults));
@@ -330,7 +330,7 @@ function listing(g, player) {
     // fanfare and the sad trombone aren't stepped on.
     roundEnded: g.endedVersion === g.version,
     turn: waiting.find((p) => p !== player) || waiting[0] || null,
-    solo: !!engine.solo,
+    solo: !!engine.solo || (!!engine.raceType && g.state.players.length === 1),
     bot: !!g.bot,
     // Everyone else at the table is Claude: no turn chime (it answers within seconds).
     allBots: !!g.bot && humansIn(g.state.players).length === 1,
@@ -605,7 +605,9 @@ async function api(req, url) {
       // Seats: you, then the people you picked in order, then however many Claudes. The older
       // single `opponent` still works (a person, or Claude). Without either, it means the only other player.
       let seats = [player];
-      if (!engine.solo) {
+      // Solitaire and Sudoku: asked for with nobody else, they're the solo game as before.
+      const alone = engine.raceType && !Array.isArray(body.opponents) && !body.opponent && !body.claudes;
+      if (!engine.solo && !alone) {
         const others = names().filter((p) => p !== player);
         let people = Array.isArray(body.opponents) ? body.opponents : null;
         let claudes = Number.isInteger(body.claudes) ? body.claudes : 0;

@@ -24,7 +24,7 @@ const path = require('path');
     const cfg = (await call('GET', '/api/config')).body;
     assert.strictEqual(cfg.bot, 'Claude');
     assert(!cfg.players.includes('Claude'), 'the bot is not a person');
-    assert(cfg.games.filter((g) => !g.solo).every((g) => g.bot), 'every two-player game has a bot');
+    assert(cfg.games.filter((g) => !g.solo && g.type !== 'spy-duo').every((g) => g.bot), 'every game but Codenames Duet (people only) has a bot');
     assert.strictEqual((await call('POST', '/api/users', { player: 'Player1', name: 'claude' })).status, 400, 'name is reserved');
 
     // Five Dice against the bot: Player1 rolls once and scores the first open box every turn.

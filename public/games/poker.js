@@ -107,7 +107,7 @@
       const out = !v.inHand[p] && !(v.chips[p] > 0);
       return `<div class="pk-seat ${v.turn === p ? 'active' : ''} ${v.folded[p] ? 'folded' : ''} ${out ? 'out' : ''}">
         <div class="pk-seat-top"><span class="pk-name" title="${esc(p)}">${esc(ctx.label(p))}</span></div>
-        <div class="pk-seat-mid">${v.inHand[p] && !v.folded[p] ? backs(2) : '<span class="pk-nocards"></span>'}<b>${fmt(v.chips[p])}</b></div>
+        <div class="pk-seat-mid">${v.inHand[p] && !v.folded[p] ? backs(v.type === 'omaha' ? 4 : 2) : '<span class="pk-nocards"></span>'}<b>${fmt(v.chips[p])}</b></div>
         <div class="pk-seat-bot">${badges(p)}${v.bet[p] ? `<span class="pk-bet">${fmt(v.bet[p])}</span>` : ''}<small>${esc(seatState(p))}</small></div>
       </div>`;
     };
@@ -152,7 +152,7 @@
     const boardSlots = Array.from({ length: 5 }, (_, i) => (v.board[i] ? cardHtml(v.board[i], { best: bestIds.has(v.board[i].id) && inIt }) : '<span class="card empty"></span>')).join('');
 
     root.innerHTML = `<section class="fc std pk">
-      <header class="fc-top"><span class="fc-round">Texas Hold'em · hand ${v.handNo + 1}${v.blinds ? ` · blinds ${fmt(v.blinds.sb)}/${fmt(v.blinds.bb)}` : ''}${active && v.nextBlinds ? ` · ${fmt(v.nextBlinds.sb)}/${fmt(v.nextBlinds.bb)} in ${v.handsToRise} hand${v.handsToRise === 1 ? '' : 's'}` : ''}</span></header>
+      <header class="fc-top"><span class="fc-round">${v.type === 'omaha' ? "Omaha Hold'em" : "Texas Hold'em"} · hand ${v.handNo + 1}${v.blinds ? ` · blinds ${fmt(v.blinds.sb)}/${fmt(v.blinds.bb)}` : ''}${active && v.nextBlinds ? ` · ${fmt(v.nextBlinds.sb)}/${fmt(v.nextBlinds.bb)} in ${v.handsToRise} hand${v.handsToRise === 1 ? '' : 's'}` : ''}</span></header>
       <div class="pk-seats n-${opps.length}">${opps.map(seat).join('')}</div>
       <div class="pk-felt">
         <div class="pk-board">${boardSlots}</div>
@@ -174,7 +174,7 @@
         <table class="fc-sheet"><thead><tr><th>Player</th><th>Chips</th><th></th></tr></thead>
         <tbody>${standings.map((p) => `<tr><th>${esc(ctx.label(p))}</th><td>${fmt(v.chips[p] + (v.bet[p] || 0))}</td><td>${v.place[p] ? ordinal(v.place[p]) : ''}</td></tr>`).join('')}</tbody></table>
         <ul class="fc-log">
-          <li>No-limit Texas Hold'em, played until one player has every chip. Everyone started with ${fmt(v.start)}. Blinds: ${esc(v.rules.blinds.toLowerCase())}${v.rules.blinds === 'Never' ? ' go up' : ''}.</li>
+          <li>${v.type === 'omaha' ? "No-limit Omaha: four hole cards each, and your hand is exactly two of them plus exactly three from the board." : "No-limit Texas Hold'em."} Played until one player has every chip. Everyone started with ${fmt(v.start)}. Blinds: ${esc(v.rules.blinds.toLowerCase())}${v.rules.blinds === 'Never' ? ' go up' : ''}.</li>
           <li>You get two cards; five go face up in the middle (three on the flop, then the turn, then the river). Your best five out of all seven count.</li>
           <li>Each round you can fold, check (when there's nothing to call), call, or bet/raise. A raise has to be at least as big as the last bet or raise. Going all in for less doesn't let players who've already acted raise again.</li>
           <li>The dealer button moves left each hand. The two players after it post the small and big blinds. With two players left, the button posts the small blind and acts first before the flop.</li>
@@ -221,4 +221,5 @@
     });
   }
   GameUI.poker = { render };
+  GameUI.omaha = { render };
 })();

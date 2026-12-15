@@ -136,7 +136,7 @@ test('over HTTP: settings reach the game, a solved puzzle lands in the best time
   const call = async (method, url, body) => { const r = await fetch(`http://127.0.0.1:${PORT}${url}`, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
   try {
     const cfg = (await call('GET', '/api/config')).body.games.find((g) => g.type === 'sudoku');
-    assert.ok(cfg.solo);
+    assert.strictEqual(cfg.min, 1);
     assert.deepStrictEqual(cfg.options.map((o) => o.choices), [E.LEVELS, E.MODES]);
     const { id } = (await call('POST', '/api/games', { type: 'sudoku', player: 'Player1', rules: { level: 'Hard', mistakes: '3 strikes' } })).body;
     let g = (await call('GET', `/api/games/${id}?player=Player1`)).body;

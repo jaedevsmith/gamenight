@@ -85,7 +85,7 @@ function startHand(state) {
   // Deal two each, one at a time, starting left of the button.
   const order = [];
   for (let k = 1; k <= n(state); k++) { const p = state.players[(state.button + k) % n(state)]; if (state.inHand[p]) order.push(p); }
-  for (let round = 0; round < 2; round++) for (const p of order) state.holes[p].push(deck.pop());
+  for (let round = 0; round < (state.variant === 'omaha' ? 4 : 2); round++) for (const p of order) state.holes[p].push(deck.pop());
   state.deck = deck;
   state.board = [];
   state.street = 'preflop';
@@ -191,7 +191,7 @@ const leftOfButton = (state, list) => [...list].sort((a, b) => ((state.players.i
 function showdown(state) {
   const liveP = state.players.filter(live(state));
   const hands = {};
-  for (const p of liveP) hands[p] = R.evaluate([...state.holes[p], ...state.board]);
+  for (const p of liveP) hands[p] = state.variant === 'omaha' ? R.omaha(state.holes[p], state.board) : R.evaluate([...state.holes[p], ...state.board]);
   const won = Object.fromEntries(state.players.map((p) => [p, 0]));
   const potResults = [];
   for (const pot of pots(state)) {
@@ -204,7 +204,7 @@ function showdown(state) {
     potResults.push({ amount: pot.amount, winners, hand: R.describe(hands[winners[0]]) });
   }
   const shown = {};
-  for (const p of liveP) shown[p] = { cards: state.holes[p], hand: R.describe(hands[p]), best: R.bestFive([...state.holes[p], ...state.board]).map((c) => c.id) };
+  for (const p of liveP) shown[p] = { cards: state.holes[p], hand: R.describe(hands[p]), best: (state.variant === 'omaha' ? R.omahaBest(state.holes[p], state.board).five : R.bestFive([...state.holes[p], ...state.board])).map((c) => c.id) };
   finishHand(state, won, potResults, shown);
 }
 
@@ -270,14 +270,16 @@ function finishHand(state, won, potResults, shown) {
 const ordinal = (k) => `${k}${k % 100 >= 11 && k % 100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[k % 10] || 'th'}`;
 
 function create(players, opts = {}) {
-  if (players.length < 2 || players.length > 10) throw new Error("Texas Hold'em is for two to ten players.");
+  const variant = opts.variant || null;
+  if (players.length < 2 || players.length > (variant ? 9 : 10)) throw new Error(`${variant ? "Omaha Hold'em" : "Texas Hold'em"} is for two to ${variant ? 'nine' : 'ten'} players.`);
   const rules = opts.rules || {};
   const startText = STARTS.includes(rules.chips) ? rules.chips : '1,000';
   const riseText = RISES.includes(rules.blinds) ? rules.blinds : 'Every 10 hands';
   const start = Number(startText.replace(/,/g, ''));
   const every = { 'Every 5 hands': 5, 'Every 10 hands': 10, 'Every 20 hands': 20, Never: 0 }[riseText];
   const state = {
-    type: 'poker',
+    type: variant || 'poker',
+    variant,
     players: [...players],
     start,
     every,
@@ -424,4 +426,5 @@ function turnMessage(state) {
 // Final chips decide the record; when everyone else busted that's all of them for the winner.
 const finalScores = (state) => ({ scores: { ...state.chips }, lowWins: false });
 
-module.exports = { name: "Texas Hold'em", minPlayers: 2, maxPlayers: 10, options, create, move, view, summary, turnMessage, currentPlayer, waitingOn, finalScores, buildDeck, pots, startHand, STARTS, RISES };
+const omahaEngine = { name: "Omaha Hold'em", minPlayers: 2, maxPlayers: 9, options, create: (players, opts = {}) => create(players, { ...opts, variant: 'omaha' }), move, view, summary, turnMessage: (s) => turnMessage(s).replace("Texas Hold'em", "Omaha"), currentPlayer, waitingOn, finalScores };
+module.exports = { omaha: omahaEngine, name: "Texas Hold'em", minPlayers: 2, maxPlayers: 10, options, create, move, view, summary, turnMessage, currentPlayer, waitingOn, finalScores, buildDeck, pots, startHand, STARTS, RISES };

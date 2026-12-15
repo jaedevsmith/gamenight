@@ -372,7 +372,7 @@ window.GameNight = (() => {
 
   // Who won each finished round/hand, from the game's history. Low score wins in Five Crowns, Mexican Train
   // and Phase 10; high score in Hand and Foot and Spades. A tie isn't a win. Cribbage hands aren't won.
-  const LOW_WINS = new Set(['five-crowns', 'mexican-train', 'phase-10']);
+  const LOW_WINS = new Set(['five-crowns', 'mexican-train', 'phase-10', 'hearts']);
   function roundWinners(v) {
     if (!Array.isArray(v.history) || v.type === 'cribbage') return [];
     return v.history.map((h) => {
@@ -527,6 +527,27 @@ window.GameNight = (() => {
   }
   const withWhom = (g) => (g.solo ? 'Just you' : `with ${listNames(g.players.filter((p) => p !== me).map(label))}${g.bot && LEVEL_NAME[g.botLevel] ? ` (${LEVEL_NAME[g.botLevel]})` : ''}`);
 
+  // The game closet: chips for each shelf. "Everything" shows a row per shelf (played lately first);
+  // picking a shelf shows just its games.
+  const gameCard = (g, extra = '') => `<a class="game-card ${extra}" href="#/new/${g.type}">
+          <span class="art-box art-grid">${art(g.type)}</span>
+          <span class="gc-text"><b>${esc(g.name)}</b><span>${GameArt.kind(g.type)} · ${range(g)}</span>${partnersAt(g) ? `<em>${partnersAt(g)}</em>` : ''}</span></a>`;
+  function shelvesHtml(games, last) {
+    const pick = store.get(`gn-shelf-${me}`, 'all');
+    const on = GameArt.SHELVES.filter(([id]) => games.some((g) => GameArt.shelf(g.type) === id));
+    const cur = on.some(([id]) => id === pick) ? pick : 'all';
+    const chips = `<div class="chips shelf-chips" role="group" aria-label="Shelves">${[['all', 'Everything'], ...on].map(([id, name]) => `<button class="chip" data-shelf="${id}" aria-pressed="${cur === id}">${esc(name)}</button>`).join('')}</div>`;
+    if (cur !== 'all') {
+      return `${chips}<div class="game-grid">${games.filter((g) => GameArt.shelf(g.type) === cur).map((g) => gameCard(g)).join('')}</div>
+      <p class="hint">Last played first. Tap a game to pick who's playing.</p>`;
+    }
+    const lately = games.filter((g) => last[g.type]).slice(0, 8);
+    const row = (title, list, id) => `<div class="closet-shelf"><div class="sec-row"><h3 class="shelf-title">${esc(title)}</h3>${id ? `<button class="link" data-shelf="${id}">See all ${list.length}</button>` : ''}</div>
+        <div class="shelf-row">${list.map((g) => gameCard(g)).join('')}</div></div>`;
+    return `${chips}${lately.length ? row('Played lately', lately) : ''}${on.map(([id, name]) => row(name, games.filter((g) => GameArt.shelf(g.type) === id), id)).join('')}
+      <p class="hint">Swipe a shelf for more. Tap a game to pick who's playing.</p>`;
+  }
+
   function playPage(list, rec) {
     const active = list.filter((g) => g.status === 'active');
     const mine = active.filter((g) => g.yourTurn);
@@ -559,10 +580,7 @@ window.GameNight = (() => {
       ${mine.length ? `<h2 class="sec gold">Your turn</h2><div class="turn-cards">${mine.map(turnCard).join('')}</div>` : ''}
       ${theirs.length ? `<h2 class="sec">Waiting on others</h2><div class="wait-rows">${theirs.map(waitRow).join('')}</div>` : ''}
       <div class="sec-row"><h2 class="sec gold">Start a game</h2><a href="#/new">Filter by players</a></div>
-      <div class="game-grid">${shelf.map((g) => `<a class="game-card" href="#/new/${g.type}">
-          <span class="art-box art-grid">${art(g.type)}</span>
-          <span class="gc-text"><b>${esc(g.name)}</b><span>${GameArt.kind(g.type)} · ${range(g)}</span>${partnersAt(g) ? `<em>${partnersAt(g)}</em>` : ''}</span></a>`).join('')}</div>
-      <p class="hint">Last played first. Tap a game to pick who's playing.</p>
+      ${shelvesHtml(shelf, last)}
       ${people.length ? `<section class="wins-strip"><div class="sec-row"><h2 class="sec">Wins</h2><a href="#/record">Full record</a></div>
         <div class="wins">${people.map((s) => `<div class="${s.wins === top && top > 0 ? 'lead' : ''}"><b>${s.wins}</b><span>${esc(s.name)}</span></div>`).join('')}</div>
         <p class="hint">Games with Claude at the table are kept apart, under Record.</p></section>` : ''}
@@ -571,13 +589,11 @@ window.GameNight = (() => {
 
   function pickPage() {
     const F = [['all', 'All'], ['solo', 'Just me'], ['2', '2 players'], ['3-4', '3–4'], ['5+', '5 or more']];
-    const fits = (g) => ({ all: true, solo: !!g.solo, '2': !g.solo && g.min <= 2 && g.max >= 2, '3-4': g.max >= 3, '5+': g.max >= 5 && (!g.sizes || g.sizes.some((s) => s >= 5)) })[pickFilter];
+    const fits = (g) => ({ all: true, solo: !!g.solo || g.min === 1, '2': !g.solo && g.min <= 2 && g.max >= 2, '3-4': g.max >= 3, '5+': g.max >= 5 && (!g.sizes || g.sizes.some((s) => s >= 5)) })[pickFilter];
     return `<section class="home pick">
       <header class="sub-head"><a class="back-btn" href="#/" aria-label="Back to home">${ICON.back}</a><h1>Pick a game</h1></header>
       <div class="chips filters" role="group" aria-label="Filter by number of players">${F.map(([id, name]) => `<button class="chip" data-filter="${id}" aria-pressed="${pickFilter === id}">${name}</button>`).join('')}</div>
-      <div class="game-grid">${config.games.filter((g) => !g.comingSoon).map((g) => `<a class="game-card ${fits(g) ? '' : 'faded'}" href="#/new/${g.type}">
-          <span class="art-box art-grid">${art(g.type)}</span>
-          <span class="gc-text"><b>${esc(g.name)}</b><span>${GameArt.kind(g.type)} · ${range(g)}</span>${partnersAt(g) ? `<em>${partnersAt(g)}</em>` : ''}</span></a>`).join('')}</div>
+      ${GameArt.SHELVES.map(([id, name]) => { const gs = config.games.filter((g) => !g.comingSoon && GameArt.shelf(g.type) === id); return gs.length ? `<h2 class="sec">${esc(name)}</h2><div class="game-grid">${gs.map((g) => gameCard(g, fits(g) ? '' : 'faded')).join('')}</div>` : ''; }).join('')}
       <p class="hint">Games that don't fit the filter fade out. Claude can sit in any empty seat.</p>
     </section>`;
   }
@@ -1038,7 +1054,7 @@ window.GameNight = (() => {
   });
 
   app.addEventListener('click', async (e) => {
-    const t = e.target.closest('[data-pick],[data-switch],[data-new],[data-unrecord],[data-del],[data-set-deck],[data-set-bg],[data-sound],[data-opp],[data-seat],[data-claudes],[data-partner],[data-del-user],[data-level],[data-chime],[data-filter],[data-recvs],[data-pickopt]');
+    const t = e.target.closest('[data-pick],[data-switch],[data-new],[data-unrecord],[data-del],[data-set-deck],[data-set-bg],[data-sound],[data-opp],[data-seat],[data-claudes],[data-partner],[data-del-user],[data-level],[data-chime],[data-filter],[data-recvs],[data-pickopt],[data-shelf]');
     if (!t) return;
     try {
       if (t.dataset.pick) { me = t.dataset.pick; store.set('gn-me', me); refresh(true); }
@@ -1064,6 +1080,7 @@ window.GameNight = (() => {
       else if (t.dataset.level) { store.set(`gn-level-${me}`, t.dataset.level); renderLobby(); }
       else if (t.dataset.opp) { store.set(`gn-opp-${me}`, t.dataset.opp); renderLobby(); }
       else if (t.dataset.filter) { pickFilter = t.dataset.filter; renderLobby(); }
+      else if (t.dataset.shelf) { store.set(`gn-shelf-${me}`, t.dataset.shelf); renderLobby(); }
       else if (t.dataset.recvs) { store.set(`gn-recvs-${me}`, t.dataset.recvs); renderLobby(); }
       else if (t.dataset.seat) {
         const tb = table();
@@ -1127,5 +1144,5 @@ window.GameNight = (() => {
     refresh(true);
   }
 
-  return { start, api: (...a) => api(...a) };
+  return { start, api: (...a) => api(...a), get config() { return config; } };
 })();

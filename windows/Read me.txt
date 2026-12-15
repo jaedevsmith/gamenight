@@ -1,10 +1,13 @@
 GAME NIGHT FOR WINDOWS
 ======================
 
-One program, GameNight.exe. Card, tile and word games (Five Crowns, Phase 10,
-Mexican Train, Rummikub, Scrabble, Monopoly Deal, Cribbage, Hand and Foot, Canasta, Spades, Five Dice,
-Stratego, Office Trivia, Solitaire, Sudoku) for everyone in the house, on phones, tablets and
-computers. Take your turn whenever you like. Short on players? "Claude" fills empty seats.
+One program, GameNight.exe, with about 175 games for everyone in the house, on phones,
+tablets and computers: card games (Spades, Hearts, Bridge, Rummy 500, UNO, Poker...), board
+games (Chess, Checkers, Monopoly, Risk, Catan, Ticket to Ride, Clue...), tiles (Mahjong,
+Dominoes, Rummikub), dice, word games (Scrabble, Wordle, Boggle) and solitaires and puzzles
+you can race each other at. They're sorted onto shelves so they're easy to find.
+Take your turn whenever you like. Short on players? "Claude" fills empty seats (easy, medium
+or hard).
 Runs on Windows 10 and 11, 64-bit.
 
 STARTING IT

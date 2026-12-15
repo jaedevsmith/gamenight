@@ -24,7 +24,7 @@ function playOut(type, n, level = 'hard', maxTurns = 20000) {
     turns++;
   }
   assert.equal(state.status, 'finished', `${type} x${n} didn't finish in ${maxTurns} turns`);
-  assert.ok(state.winners.length >= 1);
+  assert.ok(state.winners.length >= 1 || engine.duel, `${type} x${n}: finished with no winner`); // two-player duels (chess, othello...) can end in a draw
   for (const w of state.winners) assert.ok(state.players.includes(w));
   // Views for everyone still build at the end.
   for (const p of state.players) engine.view(state, p);
@@ -33,19 +33,20 @@ function playOut(type, n, level = 'hard', maxTurns = 20000) {
 
 test('every game finishes at every table size, Claude against Claude', () => {
   for (const [type, engine] of Object.entries(GAMES)) {
-    if (engine.solo) continue;
-    assert.ok(engine.minPlayers >= 2 && engine.maxPlayers >= engine.minPlayers, `${type} has a player range`);
+    if (engine.solo || !Bots.BOTS[type]) continue; // people-only games (Codenames Duet) have their own tests
+    assert.ok(engine.minPlayers >= 1 && engine.maxPlayers >= engine.minPlayers, `${type} has a player range`);
     for (let n = engine.minPlayers; n <= engine.maxPlayers; n++) {
       if (engine.sizes && !engine.sizes.includes(n)) continue;
+      if (n === 1 && engine.raceType) continue; // alone it's the solo game, played by a person (solitaire.test, sudoku.test)
       const t0 = Date.now();
-      const s = playOut(type, n, n % 2 ? 'easy' : 'hard');
+      const s = playOut(type, n, n % 2 || engine.duel ? 'easy' : 'hard'); // board games search deep on Hard; duels.test covers them
       console.log(`  ${type} x${n}: ${s.winners.join('+')} won (${Date.now() - t0} ms)`);
     }
   }
 });
 
 test('player ranges match the official ones', () => {
-  const want = { 'five-crowns': [2, 7], 'phase-10': [2, 6], 'mexican-train': [2, 8], rummikub: [2, 4], scrabble: [2, 4], 'monopoly-deal': [2, 5], cribbage: [2, 4], 'hand-and-foot': [2, 6], canasta: [2, 6], 'five-dice': [2, 8], stratego: [2, 2], spades: [2, 4], poker: [2, 10], solitaire: [1, 1], sudoku: [1, 1] };
+  const want = {'2048': [1, 6], 'five-crowns': [2, 7], 'phase-10': [2, 6], 'mexican-train': [2, 8], rummikub: [2, 4], dominoes: [2, 4], 'shape-match': [2, 4], mosaic: [2, 4], 'little-kingdoms': [2, 4], scrabble: [2, 4], 'word-hive': [1, 8], 'monopoly-deal': [2, 5], 'color-clash': [2, 10], 'crazy-eights': [2, 7], 'go-fish': [2, 6], war: [2, 2], 'old-maid': [2, 8], blackjack: [1, 7], 'gin-rummy': [2, 2], 'thirty-one': [2, 7], 'six-card-golf': [2, 6], cheat: [2, 8], president: [3, 7], sevens: [2, 8], concentration: [1, 6], 'kings-in-the-corners': [2, 4], durak: [2, 6], 'spite-and-malice': [2, 2], whist: [4, 4], 'german-whist': [2, 2], briscola: [2, 4], sueca: [4, 4], pitch: [2, 4], scopa: [2, 4], escoba: [2, 4], casino: [2, 4], omaha: [2, 9], 'rummy-500': [2, 4], 'big-two': [2, 4], thirteen: [2, 4], switch: [2, 6], manni: [3, 3], tarneeb: [4, 4], getaway: [3, 8], idiot: [2, 5], 'flip-7': [2, 8], 'sushi-go': [2, 5], 'love-letter': [2, 4], coup: [2, 6], 'exploding-kittens': [2, 5], 'dou-dizhu': [3, 3], hanafuda: [2, 2], lowball: [2, 6], bridge: [4, 4], pinochle: [4, 4], skat: [3, 3], tichu: [4, 4], 'royal-ur': [2, 2], senet: [2, 2], hus: [2, 2], go: [2, 2], 'chinese-checkers': [2, 2], xiangqi: [2, 2], blokus: [2, 4], hive: [2, 2], pig: [2, 6], 'shut-the-box': [1, 6], 'ship-captain-crew': [2, 6], 'left-center-right': [3, 8], bunco: [2, 8], 'coin-flip': [1, 8], 'rock-paper-scissors': [2, 2], roulette: [1, 6], ludo: [2, 4], trouble: [2, 4], 'snakes-and-ladders': [2, 6], 'candy-land': [2, 4], mastermind: [2, 2], 'guess-who': [2, 2], bingo: [2, 8], boggle: [1, 6], 'fives-and-threes': [2, 4], 'king-of-tokyo': [2, 6], tock: [2, 4], freecell: [1, 6], 'eight-off': [1, 6], 'seahaven-towers': [1, 6], 'bakers-dozen': [1, 6], 'beleaguered-castle': [1, 6], 'forty-thieves': [1, 6], yukon: [1, 6], 'russian-solitaire': [1, 6], scorpion: [1, 6], spider: [1, 6], canfield: [1, 6], crescent: [1, 6], 'la-belle-lucie': [1, 6], tripeaks: [1, 6], pyramid: [1, 6], 'golf-solitaire': [1, 6], 'clock-solitaire': [1, 6], addiction: [1, 6], 'black-hole': [1, 6], elevens: [1, 6], 'aces-up': [1, 6], 'monte-carlo': [1, 6], 'poker-squares': [1, 6], minesweeper: [1, 6], 'lights-out': [1, 6], 'fifteen-puzzle': [1, 6], 'peg-solitaire': [1, 6], simon: [1, 6], nonograms: [1, 6], queens: [1, 6], kenken: [1, 6], wordle: [1, 6], hangman: [1, 6], 'bulls-and-cows': [1, 6], 'word-search': [1, 6], connections: [1, 6], scoundrel: [1, 6], 'dungeon-bounty': [1, 6], 'mahjong-solitaire': [1, 6], 'pai-gow-poker': [1, 6], 'beggar-my-neighbour': [2, 4], 'higher-or-lower': [1, 6], 'red-dog': [1, 6], 'three-card-poker': [1, 6], 'dirty-sevens': [2, 6], cribbage: [2, 4], 'hand-and-foot': [2, 6], canasta: [2, 6], 'five-dice': [2, 8], farkle: [2, 8], 'liars-dice': [2, 6], stratego: [2, 2], 'connect-4': [2, 2], checkers: [2, 2], chess: [2, 2], othello: [2, 2], 'tic-tac-toe': [2, 2], 'ultimate-tic-tac-toe': [2, 2], gomoku: [2, 2], 'dots-and-boxes': [2, 2], mancala: [2, 2], oware: [2, 2], 'nine-mens-morris': [2, 2], hex: [2, 2], pentago: [2, 2], quoridor: [2, 2], nim: [2, 2], 'fox-and-geese': [2, 2], backgammon: [2, 2], salvo: [2, 2], 'chip-line': [2, 6], 'slide-home': [2, 4], 'gem-trader': [2, 4], spades: [2, 4], hearts: [3, 6], euchre: [4, 4], 'oh-hell': [2, 7], poker: [2, 10], fireworks: [2, 5], 'spy-duo': [2, 2], 'double-solitaire': [2, 2], clue: [2, 6], 'game-of-life': [2, 6], monopoly: [2, 6], risk: [2, 6], 'sichuan-mahjong': [2, 4], 'ticket-to-ride': [2, 5], catan: [2, 4], 'riichi-mahjong': [4, 4], clank: [2, 4], solitaire: [1, 6], sudoku: [1, 6], 'office-trivia': [2, 8]};
   for (const [type, [lo, hi]] of Object.entries(want)) {
     assert.deepEqual([GAMES[type].minPlayers, GAMES[type].maxPlayers], [lo, hi], type);
     if (hi < 10 && !GAMES[type].solo) assert.throws(() => GAMES[type].create(SEATS.slice(0, hi + 1), {}), undefined, `${type} refuses ${hi + 1}`);

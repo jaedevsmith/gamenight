@@ -24,4 +24,6 @@ function isPrefix(p) {
 }
 const size = () => load().size;
 
-module.exports = { isWord, isPrefix, size };
+const all = () => load();
+
+module.exports = { isWord, isPrefix, size, all };

@@ -97,6 +97,19 @@
     return best;
   }
 
+  // Omaha: exactly two of your four hole cards and exactly three from the board.
+  function omahaBest(hole, board) {
+    let best = null; let bestScore = -1;
+    for (let a = 0; a < hole.length; a++) for (let b = a + 1; b < hole.length; b++)
+      for (let i = 0; i < board.length; i++) for (let j = i + 1; j < board.length; j++) for (let k = j + 1; k < board.length; k++) {
+        const five = [hole[a], hole[b], board[i], board[j], board[k]];
+        const h = evaluate(five);
+        if (h.score > bestScore) { bestScore = h.score; best = { h, five }; }
+      }
+    return best;
+  }
+  const omaha = (hole, board) => (board.length >= 3 ? omahaBest(hole, board).h : evaluate(hole.slice(0, 2)));
+
   // Blind levels as multiples of the opening big blind (the big blind starts at 1/50 of the starting stack).
   const LEVEL_MULT = [1, 1.5, 2.5, 5, 7.5, 10, 15, 20, 30, 50, 75, 100, 150, 200, 300, 500];
   function blindsFor(start, level) {
@@ -106,7 +119,7 @@
     return { sb: Math.max(1, Math.round(bb / 2)), bb };
   }
 
-  const api = { CATS, evaluate, describe, bestFive, blindsFor, WORD };
+  const api = { CATS, evaluate, describe, bestFive, blindsFor, WORD, omaha, omahaBest };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PokerRules = api;
 })(typeof window !== 'undefined' ? window : globalThis);
